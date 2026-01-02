@@ -46,13 +46,6 @@ build/
 .flutter-plugins
 .flutter-plugins-dependencies
 pubspec.lock
-build/
-.packages
-.flutter-plugins
-.flutter-plugins-dependencies
-pubspec.lock
-**/packages
-**/pubspec.lock
 
 # Symbolication related
 app.*.symbols
