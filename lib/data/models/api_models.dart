@@ -1,0 +1,248 @@
+import 'package:gkmi_synergio_apps/data/services/encryption_service.dart';
+
+/// API Models for Authentication and User Data
+
+// Error Response Model
+class ErrorResponse {
+  final String error;
+  final String reason;
+  final String? details;
+  final int? loginAttempts;
+  final String? blockedUntil;
+  final String? remainingTime;
+
+  ErrorResponse({
+    required this.error,
+    required this.reason,
+    this.details,
+    this.loginAttempts,
+    this.blockedUntil,
+    this.remainingTime,
+  });
+
+  factory ErrorResponse.fromJson(Map<String, dynamic> json) {
+    return ErrorResponse(
+      error: json['error'] as String? ?? 'Unknown Error',
+      reason: json['reason'] as String? ?? 'An unknown error occurred',
+      details: json['details'] as String?,
+      loginAttempts: json['login_attempts'] as int?,
+      blockedUntil: json['blocked_until'] as String?,
+      remainingTime: json['remaining_time'] as String?,
+    );
+  }
+}
+
+// Auth Models
+class LoginRequest {
+  final String username;
+  final String password;
+
+  LoginRequest({required this.username, required this.password});
+
+  /// Convert to JSON with AES-256-GCM encrypted credentials
+  Map<String, dynamic> toJson() {
+    final encryptionService = EncryptionService();
+    return {
+      'username': encryptionService.encryptWithGcm(username),
+      'password': encryptionService.encryptWithGcm(password),
+    };
+  }
+}
+
+class LoginResponse {
+  final String accessToken;
+  final String refreshToken;
+  final String userId;
+
+  LoginResponse({
+    required this.accessToken,
+    required this.refreshToken,
+    required this.userId,
+  });
+
+  factory LoginResponse.fromJson(Map<String, dynamic> json) {
+    return LoginResponse(
+      accessToken: json['access_token'] as String,
+      refreshToken: json['refresh_token'] as String,
+      userId: json['user_id'] as String,
+    );
+  }
+}
+
+class RegisterRequest {
+  final String username;
+  final String password;
+
+  RegisterRequest({required this.username, required this.password});
+
+  Map<String, dynamic> toJson() => {
+    'username': username,
+    'password': password,
+  };
+}
+
+class RegisterResponse {
+  final String userId;
+
+  RegisterResponse({required this.userId});
+
+  factory RegisterResponse.fromJson(Map<String, dynamic> json) {
+    return RegisterResponse(
+      userId: json['user_id'] as String,
+    );
+  }
+}
+
+class RegisterWithDataRequest {
+  final String username;
+  final String password;
+  final String name;
+  final String phone;
+  final String email;
+  final String gender;
+  final String identityNumber;
+  final int maritalStatusId;
+  final int familyPositionId;
+  final int jobId;
+  final int educationLevelId;
+
+  RegisterWithDataRequest({
+    required this.username,
+    required this.password,
+    required this.name,
+    required this.phone,
+    required this.email,
+    required this.gender,
+    required this.identityNumber,
+    required this.maritalStatusId,
+    required this.familyPositionId,
+    required this.jobId,
+    required this.educationLevelId,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'username': username,
+    'password': password,
+    'name': name,
+    'phone': phone,
+    'email': email,
+    'gender': gender,
+    'identity_number': identityNumber,
+    'marital_status_id': maritalStatusId,
+    'family_position_id': familyPositionId,
+    'job_id': jobId,
+    'education_level_id': educationLevelId,
+  };
+}
+
+class RegisterWithDataResponse {
+  final String userId;
+  final String accessToken;
+
+  RegisterWithDataResponse({
+    required this.userId,
+    required this.accessToken,
+  });
+
+  factory RegisterWithDataResponse.fromJson(Map<String, dynamic> json) {
+    return RegisterWithDataResponse(
+      userId: json['user_id'] as String,
+      accessToken: json['access_token'] as String,
+    );
+  }
+}
+
+// User Data Models
+class UserData {
+  final String id;
+  final String name;
+  final String phone;
+  final String email;
+  final String gender;
+  final String identityNumber;
+  final String? job;
+  final String? educationLevel;
+  final String? maritalStatus;
+  final String? familyPosition;
+
+  UserData({
+    required this.id,
+    required this.name,
+    required this.phone,
+    required this.email,
+    required this.gender,
+    required this.identityNumber,
+    this.job,
+    this.educationLevel,
+    this.maritalStatus,
+    this.familyPosition,
+  });
+
+  factory UserData.fromJson(Map<String, dynamic> json) {
+    return UserData(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      phone: json['phone'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      gender: json['gender'] as String? ?? '',
+      identityNumber: json['identity'] as String? ?? json['identity_number'] as String? ?? '',
+      job: json['job'] as String?,
+      educationLevel: json['education'] as String? ?? json['education_level'] as String?,
+      maritalStatus: json['marital_status'] as String?,
+      familyPosition: json['family_position'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'phone': phone,
+    'email': email,
+    'gender': gender,
+    'identity_number': identityNumber,
+    'job': job,
+    'education_level': educationLevel,
+    'marital_status': maritalStatus,
+    'family_position': familyPosition,
+  };
+}
+
+// Image Upload Models
+class ImageUploadResponse {
+  final String fileId;
+  final String tempPath;
+
+  ImageUploadResponse({
+    required this.fileId,
+    required this.tempPath,
+  });
+
+  factory ImageUploadResponse.fromJson(Map<String, dynamic> json) {
+    return ImageUploadResponse(
+      fileId: (json['file_id'] as String?) ?? '',
+      tempPath: (json['temp_path'] as String?) ?? '',
+    );
+  }
+}
+
+class ImageFinalizeRequest {
+  final List<String> fileIds;
+
+  ImageFinalizeRequest({required this.fileIds});
+
+  Map<String, dynamic> toJson() => {
+    'file_ids': fileIds,
+  };
+}
+
+class ImageFinalizeResponse {
+  final List<String> s3Urls;
+
+  ImageFinalizeResponse({required this.s3Urls});
+
+  factory ImageFinalizeResponse.fromJson(Map<String, dynamic> json) {
+    return ImageFinalizeResponse(
+      s3Urls: List<String>.from(json['s3_urls'] as List),
+    );
+  }
+}
