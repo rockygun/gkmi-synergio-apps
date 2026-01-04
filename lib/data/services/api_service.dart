@@ -5,7 +5,7 @@ import 'package:path/path.dart' as p;
 class ApiService {
   final Dio _dio;
   // Use emulator host mapping so Android emulator can reach local backend
-  static const String baseUrl = 'http://10.0.2.2:8080/api';
+  static const String baseUrl = 'http://192.168.1.5:8080/api';
 
   ApiService({Dio? dio}) : _dio = dio ?? Dio();
 
@@ -224,6 +224,90 @@ class ApiService {
     try {
       final response = await _dio.get('/health');
       return response.data;
+    } on DioException catch (e) {
+      throw _handleDioException(e);
+    }
+  }
+
+  /// Get all master jobs
+  Future<List<Map<String, dynamic>>> getMasterJobs() async {
+    try {
+      final response = await _dio.get('/master-jobs');
+      return List<Map<String, dynamic>>.from(response.data as List);
+    } on DioException catch (e) {
+      throw _handleDioException(e);
+    }
+  }
+
+  /// Get all master education levels
+  Future<List<Map<String, dynamic>>> getMasterEducationLevels() async {
+    try {
+      final response = await _dio.get('/master-education-levels');
+      return List<Map<String, dynamic>>.from(response.data as List);
+    } on DioException catch (e) {
+      throw _handleDioException(e);
+    }
+  }
+
+  /// Get all master marital statuses
+  Future<List<Map<String, dynamic>>> getMasterMaritalStatuses() async {
+    try {
+      final response = await _dio.get('/master-marital-statuses');
+      return List<Map<String, dynamic>>.from(response.data as List);
+    } on DioException catch (e) {
+      throw _handleDioException(e);
+    }
+  }
+
+  /// Get all master family positions
+  Future<List<Map<String, dynamic>>> getMasterFamilyPositions() async {
+    try {
+      final response = await _dio.get('/master-family-positions');
+      return List<Map<String, dynamic>>.from(response.data as List);
+    } on DioException catch (e) {
+      throw _handleDioException(e);
+    }
+  }
+
+  /// Get all registered users (requires authentication)
+  Future<Map<String, dynamic>> getAllUsers(String token) async {
+    try {
+      final response = await _dio.get(
+        '/users',
+        options: Options(
+          headers: {'Authorization': 'Bearer $token'},
+        ),
+      );
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw _handleDioException(e);
+    }
+  }
+
+  /// Check if email, phone number, or identity number already exist
+  /// At least one field is required
+  Future<CheckDuplicateFieldsResponse> checkDuplicateFields({
+    String? phoneNumber,
+    String? email,
+    String? identityNumber,
+  }) async {
+    try {
+      if (phoneNumber == null && email == null && identityNumber == null) {
+        throw ArgumentError('At least one field is required for duplicate check');
+      }
+
+      final request = CheckDuplicateFieldsRequest(
+        phoneNumber: phoneNumber,
+        email: email,
+        identityNumber: identityNumber,
+      );
+
+      final response = await _dio.post(
+        '/api/users/check-data-existence',
+        data: request.toJson(),
+      );
+
+      return CheckDuplicateFieldsResponse.fromJson(response.data);
     } on DioException catch (e) {
       throw _handleDioException(e);
     }

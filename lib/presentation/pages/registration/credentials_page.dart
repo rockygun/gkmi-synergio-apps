@@ -1,11 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gkmi_synergio_apps/config/localization.dart';
 import 'package:gkmi_synergio_apps/config/text_styles.dart';
 import 'package:gkmi_synergio_apps/config/theme.dart';
 import 'package:gkmi_synergio_apps/presentation/bloc/registration_bloc.dart';
+import 'package:gkmi_synergio_apps/presentation/pages/home_page.dart';
 import 'package:gkmi_synergio_apps/presentation/pages/login_page.dart';
 import 'package:gkmi_synergio_apps/presentation/widgets/common_widgets.dart';
+
+/// Custom formatter to block spaces from input
+class NoSpaceFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    // Remove spaces from the new value
+    String newText = newValue.text.replaceAll(' ', '');
+    return newValue.copyWith(
+      text: newText,
+      selection: TextSelection.fromPosition(
+        TextPosition(offset: newText.length),
+      ),
+    );
+  }
+}
 
 class CredentialsPage extends StatefulWidget {
   final String name;
@@ -43,6 +63,15 @@ class _CredentialsPageState extends State<CredentialsPage> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
+  // Real-time validation criteria tracking
+  bool _usernameHasValidLength = false; // 6-12 characters
+  bool _usernameHasMinNumber = false; // At least 1 digit
+
+  bool _passwordHasValidLength = false; // 8-15 characters
+  bool _passwordHasMinNumber = false; // At least 1 digit
+  bool _passwordHasUppercase = false; // At least 1 uppercase letter
+  bool _passwordHasSpecialChar = false; // At least 1 special character
+
   @override
   void initState() {
     super.initState();
@@ -60,22 +89,23 @@ class _CredentialsPageState extends State<CredentialsPage> {
   }
 
   bool _validateInputs() {
-    final username = _usernameController.text;
-    final password = _passwordController.text;
-    final confirmPassword = _confirmPasswordController.text;
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text.trim();
+    final confirmPassword = _confirmPasswordController.text.trim();
 
     if (username.isEmpty) {
       _showError(AppLocalization.get('field_required'));
       return false;
     }
 
-    // Username must be 8-12 characters, lowercase and digits only
-    if (username.length < 8 || username.length > 12) {
-      _showError('Username harus 8-12 karakter');
+    // Username must be 6-12 characters
+    if (username.length < 6 || username.length > 12) {
+      _showError('Username harus terdiri dari 6-12 karakter');
       return false;
     }
-    if (!RegExp(r'^[a-z0-9]+$').hasMatch(username)) {
-      _showError(AppLocalization.get('username_requirement'));
+    // Username must have at least 1 digit
+    if (!RegExp(r'[0-9]').hasMatch(username)) {
+      _showError('Username harus terdapat minimal 1 angka');
       return false;
     }
 
@@ -84,25 +114,24 @@ class _CredentialsPageState extends State<CredentialsPage> {
       return false;
     }
 
-    // Password must be 8-16 characters with upper, lower, digit, and symbol
-    if (password.length < 8 || password.length > 16) {
-      _showError('Kata sandi harus 8-16 karakter');
+    // Password must be 8-15 characters
+    if (password.length < 8 || password.length > 15) {
+      _showError('Kata sandi harus terdiri dari 8-15 karakter');
       return false;
     }
-    if (!RegExp(r'[A-Z]').hasMatch(password)) {
-      _showError('Kata sandi harus mengandung huruf besar');
-      return false;
-    }
-    if (!RegExp(r'[a-z]').hasMatch(password)) {
-      _showError('Kata sandi harus mengandung huruf kecil');
-      return false;
-    }
+    // Password must have at least 1 digit
     if (!RegExp(r'[0-9]').hasMatch(password)) {
-      _showError('Kata sandi harus mengandung angka');
+      _showError('Kata sandi harus terdapat minimal 1 angka');
       return false;
     }
+    // Password must have at least 1 uppercase letter
+    if (!RegExp(r'[A-Z]').hasMatch(password)) {
+      _showError('Kata sandi harus terdapat minimal 1 huruf kapital');
+      return false;
+    }
+    // Password must have at least 1 special character
     if (!RegExp(r'[!@#$%^&*(),.?":{}|<>]').hasMatch(password)) {
-      _showError('Kata sandi harus mengandung simbol');
+      _showError('Kata sandi harus terdapat minimal 1 simbol');
       return false;
     }
 
@@ -128,13 +157,113 @@ class _CredentialsPageState extends State<CredentialsPage> {
     );
   }
 
+  // Widget for criteria checklist
+  Widget _buildCriteriaItem(String label, bool isMet) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        children: [
+          Icon(
+            isMet ? Icons.check_circle : Icons.radio_button_unchecked,
+            color: isMet ? AppColors.success : AppColors.border,
+            size: 20,
+          ),
+          SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              label,
+              style: AppTextStyles.bodySmall(context: context).copyWith(
+                color: isMet ? AppColors.success : AppColors.mediumGray,
+                decoration: isMet ? TextDecoration.lineThrough : null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Widget for username criteria checklist
+  Widget _buildUsernameCriteria() {
+    return Container(
+      padding: EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight.withOpacity(0.08),
+        border: Border.all(color: AppColors.primaryLight.withOpacity(0.3)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Kriteria Username:',
+            style: AppTextStyles.labelSmall(context: context),
+          ),
+          SizedBox(height: AppSpacing.sm),
+          _buildCriteriaItem('Terdiri dari 6-12 karakter', _usernameHasValidLength),
+          _buildCriteriaItem('Terdapat minimal 1 angka', _usernameHasMinNumber),
+        ],
+      ),
+    );
+  }
+
+  // Widget for password criteria checklist
+  Widget _buildPasswordCriteria() {
+    return Container(
+      padding: EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight.withOpacity(0.08),
+        border: Border.all(color: AppColors.primaryLight.withOpacity(0.3)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Kriteria Kata Sandi:',
+            style: AppTextStyles.labelSmall(context: context),
+          ),
+          SizedBox(height: AppSpacing.sm),
+          _buildCriteriaItem('Terdiri dari 8-15 karakter', _passwordHasValidLength),
+          _buildCriteriaItem('Terdapat minimal 1 angka', _passwordHasMinNumber),
+          _buildCriteriaItem('Terdapat minimal 1 huruf kapital', _passwordHasUppercase),
+          _buildCriteriaItem('Terdapat minimal 1 simbol', _passwordHasSpecialChar),
+        ],
+      ),
+    );
+  }
+
+  // Real-time validation: Username criteria tracking
+  void _validateUsernameOnChange(String value) {
+    setState(() {
+      // Username 6-12 characters
+      _usernameHasValidLength = value.length >= 6 && value.length <= 12;
+      // Username must have at least 1 digit
+      _usernameHasMinNumber = RegExp(r'[0-9]').hasMatch(value);
+    });
+  }
+
+  // Real-time validation: Password criteria tracking
+  void _validatePasswordOnChange(String value) {
+    setState(() {
+      // Password 8-15 characters
+      _passwordHasValidLength = value.length >= 8 && value.length <= 15;
+      // Password must have at least 1 digit
+      _passwordHasMinNumber = RegExp(r'[0-9]').hasMatch(value);
+      // Password must have at least 1 uppercase letter
+      _passwordHasUppercase = RegExp(r'[A-Z]').hasMatch(value);
+      // Password must have at least 1 special character
+      _passwordHasSpecialChar = RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(value);
+    });
+  }
+
   void _handleRegister() {
     if (!_validateInputs()) return;
 
     context.read<RegistrationBloc>().add(
       RegisterWithCredentialsEvent(
-        username: _usernameController.text,
-        password: _passwordController.text,
+        username: _usernameController.text.trim(),
+        password: _passwordController.text.trim(),
         name: widget.name,
         phone: widget.phone,
         email: widget.email,
@@ -169,11 +298,16 @@ class _CredentialsPageState extends State<CredentialsPage> {
               ),
             );
 
-            // Navigate to login page
-            Future.delayed(const Duration(seconds: 2), () {
+            // Navigate to home page with access token
+            Future.delayed(const Duration(seconds: 1), () {
               if (mounted) {
                 Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                  MaterialPageRoute(
+                    builder: (_) => HomePage(
+                      userName: widget.name,
+                      accessToken: state.accessToken,
+                    ),
+                  ),
                   (route) => false,
                 );
               }
@@ -210,22 +344,13 @@ class _CredentialsPageState extends State<CredentialsPage> {
                 hint: AppLocalization.get('new_username'),
                 controller: _usernameController,
                 keyboardType: TextInputType.text,
+                inputFormatters: [
+                  NoSpaceFormatter(),
+                ],
+                onChanged: _validateUsernameOnChange,
               ),
               SizedBox(height: AppSpacing.sm),
-              Container(
-                padding: EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight.withOpacity(0.1),
-                  border: Border.all(color: AppColors.primaryLight),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  AppLocalization.get('username_requirement'),
-                  style: AppTextStyles.caption(context: context).copyWith(
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
+              _buildUsernameCriteria(),
               SizedBox(height: AppSpacing.lg),
 
               // Password Field
@@ -234,6 +359,10 @@ class _CredentialsPageState extends State<CredentialsPage> {
                 hint: AppLocalization.get('new_password'),
                 controller: _passwordController,
                 obscureText: _obscurePassword,
+                inputFormatters: [
+                  NoSpaceFormatter(),
+                ],
+                onChanged: _validatePasswordOnChange,
                 suffixIcon: IconButton(
                   icon: Icon(
                     _obscurePassword
@@ -246,20 +375,7 @@ class _CredentialsPageState extends State<CredentialsPage> {
                 ),
               ),
               SizedBox(height: AppSpacing.sm),
-              Container(
-                padding: EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight.withOpacity(0.1),
-                  border: Border.all(color: AppColors.primaryLight),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  AppLocalization.get('password_requirement'),
-                  style: AppTextStyles.caption(context: context).copyWith(
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
+              _buildPasswordCriteria(),
               SizedBox(height: AppSpacing.lg),
 
               // Confirm Password Field
@@ -321,7 +437,7 @@ class _CredentialsPageState extends State<CredentialsPage> {
                   TextButton(
                     onPressed: () {
                       Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(builder: (_) => const LoginPage()),
+                        MaterialPageRoute(builder: (_) => LoginPage()),
                         (route) => false,
                       );
                     },

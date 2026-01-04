@@ -124,7 +124,7 @@ class RegisterWithDataRequest {
     'username': username,
     'password': password,
     'name': name,
-    'phone': phone,
+    'phone_number': phone,
     'email': email,
     'gender': gender,
     'identity_number': identityNumber,
@@ -146,7 +146,7 @@ class RegisterWithDataResponse {
 
   factory RegisterWithDataResponse.fromJson(Map<String, dynamic> json) {
     return RegisterWithDataResponse(
-      userId: json['user_id'] as String,
+      userId: (json['user_data_id'] ?? json['user_id']).toString(),
       accessToken: json['access_token'] as String,
     );
   }
@@ -244,5 +244,61 @@ class ImageFinalizeResponse {
     return ImageFinalizeResponse(
       s3Urls: List<String>.from(json['s3_urls'] as List),
     );
+  }
+}
+// Duplicate Field Check Models
+class CheckDuplicateFieldsRequest {
+  final String? phoneNumber;
+  final String? email;
+  final String? identityNumber;
+
+  CheckDuplicateFieldsRequest({
+    this.phoneNumber,
+    this.email,
+    this.identityNumber,
+  });
+
+  Map<String, dynamic> toJson() {
+    final data = <String, dynamic>{};
+    if (phoneNumber != null) data['phone_number'] = phoneNumber;
+    if (email != null) data['email'] = email;
+    if (identityNumber != null) data['identity_number'] = identityNumber;
+    return data;
+  }
+}
+
+class CheckDuplicateFieldsResponse {
+  final bool phoneNumberExists;
+  final bool emailExists;
+  final bool identityNumberExists;
+  final String message;
+
+  CheckDuplicateFieldsResponse({
+    required this.phoneNumberExists,
+    required this.emailExists,
+    required this.identityNumberExists,
+    required this.message,
+  });
+
+  factory CheckDuplicateFieldsResponse.fromJson(Map<String, dynamic> json) {
+    return CheckDuplicateFieldsResponse(
+      phoneNumberExists: json['phone_number_exists'] as bool? ?? false,
+      emailExists: json['email_exists'] as bool? ?? false,
+      identityNumberExists: json['identity_number_exists'] as bool? ?? false,
+      message: json['message'] as String? ?? 'Data existence check completed',
+    );
+  }
+
+  /// Check if any field already exists
+  bool get hasDuplicates =>
+      phoneNumberExists || emailExists || identityNumberExists;
+
+  /// Get list of duplicate fields
+  List<String> get duplicateFields {
+    final fields = <String>[];
+    if (phoneNumberExists) fields.add('phone_number');
+    if (emailExists) fields.add('email');
+    if (identityNumberExists) fields.add('identity_number');
+    return fields;
   }
 }

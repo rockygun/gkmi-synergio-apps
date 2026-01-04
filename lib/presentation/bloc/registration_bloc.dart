@@ -1,8 +1,11 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gkmi_synergio_apps/data/services/api_service.dart';
+import 'package:gkmi_synergio_apps/data/models/master_data_models.dart';
 
 // Events
 abstract class RegistrationEvent {}
+
+class LoadMasterDataEvent extends RegistrationEvent {}
 
 class UploadKtpEvent extends RegistrationEvent {
   final String ktpImagePath;
@@ -75,6 +78,22 @@ abstract class RegistrationState {}
 
 class RegistrationInitial extends RegistrationState {}
 
+class MasterDataLoading extends RegistrationState {}
+
+class MasterDataLoaded extends RegistrationState {
+  final List<MasterJob> jobs;
+  final List<MasterEducationLevel> educationLevels;
+  final List<MasterMaritalStatus> maritalStatuses;
+  final List<MasterFamilyPosition> familyPositions;
+
+  MasterDataLoaded({
+    required this.jobs,
+    required this.educationLevels,
+    required this.maritalStatuses,
+    required this.familyPositions,
+  });
+}
+
 class KtpUploading extends RegistrationState {}
 
 class KtpUploaded extends RegistrationState {
@@ -136,11 +155,39 @@ class RegistrationBloc extends Bloc<RegistrationEvent, RegistrationState> {
   // Temporary field storage (reserved for future use in registration flow)
 
   RegistrationBloc({required this.apiService}) : super(RegistrationInitial()) {
+    on<LoadMasterDataEvent>(_onLoadMasterData);
     on<UploadKtpEvent>(_onUploadKtp);
     on<DeleteKtpEvent>(_onDeleteKtp);
     on<SaveUserDataEvent>(_onSaveUserData);
     on<RegisterWithCredentialsEvent>(_onRegisterWithCredentials);
     on<ClearRegistrationEvent>(_onClearRegistration);
+  }
+
+  Future<void> _onLoadMasterData(
+    LoadMasterDataEvent event,
+    Emitter<RegistrationState> emit,
+  ) async {
+    emit(MasterDataLoading());
+    try {
+      final jobsData = await apiService.getMasterJobs();
+      final educationLevelsData = await apiService.getMasterEducationLevels();
+      final maritalStatusesData = await apiService.getMasterMaritalStatuses();
+      final familyPositionsData = await apiService.getMasterFamilyPositions();
+
+      final jobs = jobsData.map((json) => MasterJob.fromJson(json)).toList();
+      final educationLevels = educationLevelsData.map((json) => MasterEducationLevel.fromJson(json)).toList();
+      final maritalStatuses = maritalStatusesData.map((json) => MasterMaritalStatus.fromJson(json)).toList();
+      final familyPositions = familyPositionsData.map((json) => MasterFamilyPosition.fromJson(json)).toList();
+
+      emit(MasterDataLoaded(
+        jobs: jobs,
+        educationLevels: educationLevels,
+        maritalStatuses: maritalStatuses,
+        familyPositions: familyPositions,
+      ));
+    } on Exception catch (e) {
+      emit(RegistrationError(message: e.toString()));
+    }
   }
 
   Future<void> _onUploadKtp(

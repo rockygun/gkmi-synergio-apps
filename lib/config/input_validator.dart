@@ -10,9 +10,9 @@ class ValidationResult {
 
 class InputValidator {
   /// Validate username according to rules:
-  /// - 8-12 characters
-  /// - Lowercase letters (a-z) and numbers (0-9) only
-  /// - At least one number
+  /// - 6-12 characters
+  /// - At least 1 digit
+  /// - No spaces allowed
   static ValidationResult validateUsername(String username) {
     final errors = <String>[];
 
@@ -21,21 +21,21 @@ class InputValidator {
     }
 
     // Check length
-    if (username.length < 8) {
-      errors.add('Username minimal 8 karakter');
+    if (username.length < 6) {
+      errors.add('Username harus terdiri dari 6-12 karakter');
     }
     if (username.length > 12) {
-      errors.add('Username maksimal 12 karakter');
-    }
-
-    // Check format (lowercase + digits only)
-    if (!RegExp(r'^[a-z0-9]+$').hasMatch(username)) {
-      errors.add('Username hanya boleh huruf kecil (a-z) dan angka (0-9)');
+      errors.add('Username harus terdiri dari 6-12 karakter');
     }
 
     // Check for at least one digit
     if (!RegExp(r'[0-9]').hasMatch(username)) {
-      errors.add('Username harus mengandung minimal 1 angka');
+      errors.add('Username harus terdapat minimal 1 angka');
+    }
+
+    // Check for spaces
+    if (username.contains(' ')) {
+      errors.add('Username tidak boleh mengandung spasi');
     }
 
     return ValidationResult(
@@ -45,11 +45,11 @@ class InputValidator {
   }
 
   /// Validate password according to rules:
-  /// - 8-16 characters
-  /// - At least 1 uppercase letter (A-Z)
-  /// - At least 1 lowercase letter (a-z)
-  /// - At least 1 number (0-9)
-  /// - At least 1 symbol/punctuation character
+  /// - 8-15 characters
+  /// - At least 1 digit
+  /// - At least 1 uppercase letter
+  /// - At least 1 symbol
+  /// - No spaces allowed
   static ValidationResult validatePassword(String password) {
     final errors = <String>[];
 
@@ -58,33 +58,28 @@ class InputValidator {
     }
 
     // Check length
-    if (password.length < 8) {
-      errors.add('Kata sandi minimal 8 karakter');
-    }
-    if (password.length > 16) {
-      errors.add('Kata sandi maksimal 16 karakter');
-    }
-
-    // Check for uppercase
-    if (!RegExp(r'[A-Z]').hasMatch(password)) {
-      errors.add('Kata sandi harus mengandung minimal 1 huruf besar (A-Z)');
-    }
-
-    // Check for lowercase
-    if (!RegExp(r'[a-z]').hasMatch(password)) {
-      errors.add('Kata sandi harus mengandung minimal 1 huruf kecil (a-z)');
+    if (password.length < 8 || password.length > 15) {
+      errors.add('Kata sandi harus terdiri dari 8-15 karakter');
     }
 
     // Check for digit
     if (!RegExp(r'[0-9]').hasMatch(password)) {
-      errors.add('Kata sandi harus mengandung minimal 1 angka (0-9)');
+      errors.add('Kata sandi harus terdapat minimal 1 angka');
+    }
+
+    // Check for uppercase
+    if (!RegExp(r'[A-Z]').hasMatch(password)) {
+      errors.add('Kata sandi harus terdapat minimal 1 huruf kapital');
     }
 
     // Check for symbol/punctuation
-    if (!RegExp(r'[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]').hasMatch(password)) {
-      errors.add(
-        'Kata sandi harus mengandung minimal 1 simbol (!@#\$%^&*()_+-=[]{}|;:,.<>?)',
-      );
+    if (!RegExp(r'[!@#$%^&*(),.?":{}|<>]').hasMatch(password)) {
+      errors.add('Kata sandi harus terdapat minimal 1 simbol');
+    }
+
+    // Check for spaces
+    if (password.contains(' ')) {
+      errors.add('Kata sandi tidak boleh mengandung spasi');
     }
 
     return ValidationResult(

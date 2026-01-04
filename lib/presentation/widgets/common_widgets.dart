@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:gkmi_synergio_apps/config/localization.dart';
 import 'package:gkmi_synergio_apps/config/text_styles.dart';
 import 'package:gkmi_synergio_apps/config/theme.dart';
@@ -188,6 +189,7 @@ class CustomTextField extends StatefulWidget {
   final String? errorText;
   final ValueChanged<String>? onChanged;
   final bool enabled;
+  final List<TextInputFormatter>? inputFormatters;
 
   const CustomTextField({
     Key? key,
@@ -204,6 +206,7 @@ class CustomTextField extends StatefulWidget {
     this.errorText,
     this.onChanged,
     this.enabled = true,
+    this.inputFormatters,
   }) : super(key: key);
 
   @override
@@ -244,6 +247,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           minLines: widget.minLines,
           onChanged: widget.onChanged,
           enabled: widget.enabled,
+          inputFormatters: widget.inputFormatters,
           decoration: InputDecoration(
             hintText: widget.hint,
             prefixIcon: widget.prefixIcon,

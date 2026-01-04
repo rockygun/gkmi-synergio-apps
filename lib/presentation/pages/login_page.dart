@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gkmi_synergio_apps/config/input_validator.dart';
 import 'package:gkmi_synergio_apps/config/localization.dart';
@@ -6,6 +7,24 @@ import 'package:gkmi_synergio_apps/config/text_styles.dart';
 import 'package:gkmi_synergio_apps/config/theme.dart';
 import 'package:gkmi_synergio_apps/presentation/bloc/auth_bloc.dart';
 import 'package:gkmi_synergio_apps/presentation/pages/registration/ktp_upload_page.dart';
+
+/// Custom formatter to block spaces from input
+class NoSpaceFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    // Remove spaces from the new value
+    String newText = newValue.text.replaceAll(' ', '');
+    return newValue.copyWith(
+      text: newText,
+      selection: TextSelection.fromPosition(
+        TextPosition(offset: newText.length),
+      ),
+    );
+  }
+}
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -18,8 +37,15 @@ class _LoginPageState extends State<LoginPage> {
   late TextEditingController _usernameController;
   late TextEditingController _passwordController;
   bool _obscurePassword = true;
-  ValidationResult? _usernameValidation;
-  ValidationResult? _passwordValidation;
+
+  // Real-time validation criteria tracking
+  bool _usernameHasValidLength = false; // 6-12 characters
+  bool _usernameHasMinNumber = false; // At least 1 digit
+
+  bool _passwordHasValidLength = false; // 8-15 characters
+  bool _passwordHasMinNumber = false; // At least 1 digit
+  bool _passwordHasUppercase = false; // At least 1 uppercase letter
+  bool _passwordHasSpecialChar = false; // At least 1 special character
 
   @override
   void initState() {
@@ -33,18 +59,22 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _validateUsername() {
+    final value = _usernameController.text;
     setState(() {
-      _usernameValidation = InputValidator.validateUsername(
-        _usernameController.text,
-      );
+      // Real-time criteria tracking
+      _usernameHasValidLength = value.length >= 6 && value.length <= 12;
+      _usernameHasMinNumber = RegExp(r'[0-9]').hasMatch(value);
     });
   }
 
   void _validatePassword() {
+    final value = _passwordController.text;
     setState(() {
-      _passwordValidation = InputValidator.validatePassword(
-        _passwordController.text,
-      );
+      // Real-time criteria tracking
+      _passwordHasValidLength = value.length >= 8 && value.length <= 15;
+      _passwordHasMinNumber = RegExp(r'[0-9]').hasMatch(value);
+      _passwordHasUppercase = RegExp(r'[A-Z]').hasMatch(value);
+      _passwordHasSpecialChar = RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(value);
     });
   }
 
@@ -78,6 +108,82 @@ class _LoginPageState extends State<LoginPage> {
       SnackBar(
         content: Text(message),
         backgroundColor: AppColors.error,
+      ),
+    );
+  }
+
+  // Widget for criteria checklist item
+  Widget _buildCriteriaItem(String label, bool isMet) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        children: [
+          Icon(
+            isMet ? Icons.check_circle : Icons.radio_button_unchecked,
+            color: isMet ? AppColors.success : AppColors.border,
+            size: 20,
+          ),
+          SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              label,
+              style: AppTextStyles.bodySmall(context: context).copyWith(
+                color: isMet ? AppColors.success : AppColors.mediumGray,
+                decoration: isMet ? TextDecoration.lineThrough : null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Widget for username criteria checklist
+  Widget _buildUsernameCriteria() {
+    return Container(
+      padding: EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight.withOpacity(0.08),
+        border: Border.all(color: AppColors.primaryLight.withOpacity(0.3)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Kriteria Username:',
+            style: AppTextStyles.labelSmall(context: context),
+          ),
+          SizedBox(height: AppSpacing.sm),
+          _buildCriteriaItem('Terdiri dari 6-12 karakter', _usernameHasValidLength),
+          _buildCriteriaItem('Terdapat minimal 1 angka', _usernameHasMinNumber),
+        ],
+      ),
+    );
+  }
+
+  // Widget for password criteria checklist
+  Widget _buildPasswordCriteria() {
+    return Container(
+      padding: EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight.withOpacity(0.08),
+        border: Border.all(color: AppColors.primaryLight.withOpacity(0.3)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Kriteria Kata Sandi:',
+            style: AppTextStyles.labelSmall(context: context),
+          ),
+          SizedBox(height: AppSpacing.sm),
+          _buildCriteriaItem('Terdiri dari 8-15 karakter', _passwordHasValidLength),
+          _buildCriteriaItem('Terdapat minimal 1 angka', _passwordHasMinNumber),
+          _buildCriteriaItem('Terdapat minimal 1 huruf kapital', _passwordHasUppercase),
+          _buildCriteriaItem('Terdapat minimal 1 simbol', _passwordHasSpecialChar),
+        ],
       ),
     );
   }
@@ -130,59 +236,27 @@ class _LoginPageState extends State<LoginPage> {
                 // Username Field
                 TextField(
                   controller: _usernameController,
+                  inputFormatters: [NoSpaceFormatter()],
+                  onChanged: (value) => _validateUsername(),
                   decoration: InputDecoration(
                     labelText: AppLocalization.get('username'),
                     hintText: AppLocalization.get('username'),
                     prefixIcon: const Icon(Icons.person_outline),
-                    errorText: _usernameValidation?.hasErrors ?? false
-                        ? null
-                        : null, // Don't show error inline
                   ),
                 ),
-                // Username validation errors
-                if (_usernameValidation?.hasErrors ?? false)
-                  Padding(
-                    padding: EdgeInsets.only(
-                      top: AppSpacing.sm,
-                      left: AppSpacing.md,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final error in _usernameValidation!.errors)
-                          Padding(
-                            padding: EdgeInsets.only(bottom: AppSpacing.xs),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.error_outline,
-                                  size: 16,
-                                  color: AppColors.error,
-                                ),
-                                SizedBox(width: AppSpacing.sm),
-                                Expanded(
-                                  child: Text(
-                                    error,
-                                    style: AppTextStyles.bodySmall(
-                                      context: context,
-                                    ).copyWith(
-                                      color: AppColors.error,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+                // Username criteria checklist
+                if (_usernameController.text.isNotEmpty)
+                  SizedBox(height: AppSpacing.md),
+                if (_usernameController.text.isNotEmpty)
+                  _buildUsernameCriteria(),
                 SizedBox(height: AppSpacing.lg),
 
                 // Password Field
                 TextField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
+                  inputFormatters: [NoSpaceFormatter()],
+                  onChanged: (value) => _validatePassword(),
                   decoration: InputDecoration(
                     labelText: AppLocalization.get('password'),
                     hintText: AppLocalization.get('password'),
@@ -201,44 +275,11 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                 ),
-                // Password validation errors
-                if (_passwordValidation?.hasErrors ?? false)
-                  Padding(
-                    padding: EdgeInsets.only(
-                      top: AppSpacing.sm,
-                      left: AppSpacing.md,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final error in _passwordValidation!.errors)
-                          Padding(
-                            padding: EdgeInsets.only(bottom: AppSpacing.xs),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.error_outline,
-                                  size: 16,
-                                  color: AppColors.error,
-                                ),
-                                SizedBox(width: AppSpacing.sm),
-                                Expanded(
-                                  child: Text(
-                                    error,
-                                    style: AppTextStyles.bodySmall(
-                                      context: context,
-                                    ).copyWith(
-                                      color: AppColors.error,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+                // Password criteria checklist
+                if (_passwordController.text.isNotEmpty)
+                  SizedBox(height: AppSpacing.md),
+                if (_passwordController.text.isNotEmpty)
+                  _buildPasswordCriteria(),
                 SizedBox(height: AppSpacing.md),
 
                 // Remember Me & Forgot Password

@@ -1,0 +1,531 @@
+import 'package:flutter/material.dart';
+import 'package:gkmi_synergio_apps/config/text_styles.dart';
+import 'package:gkmi_synergio_apps/config/theme.dart';
+import 'package:gkmi_synergio_apps/presentation/pages/user_management_page.dart';
+import 'package:carousel_slider/carousel_slider.dart' as carousel;
+
+class HomePage extends StatefulWidget {
+  final String userName;
+  final String accessToken;
+
+  const HomePage({
+    Key? key,
+    required this.userName,
+    required this.accessToken,
+  }) : super(key: key);
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  int _selectedIndex = 0;
+
+  List<String> _getInitials(String name) {
+    List<String> names = name.split(' ');
+    if (names.length >= 2) {
+      return [names[0][0].toUpperCase(), names[1][0].toUpperCase()];
+    } else if (names.isNotEmpty) {
+      return [names[0][0].toUpperCase()];
+    }
+    return ['U'];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: _selectedIndex == 0
+          ? _buildHomeContent()
+          : _selectedIndex == 1
+              ? _buildNotificationContent()
+              : _buildProfileContent(),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: (index) {
+          setState(() => _selectedIndex = index);
+        },
+        selectedItemColor: AppColors.primary,
+        unselectedItemColor: AppColors.mediumGray,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.notifications),
+            label: 'Notification',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHomeContent() {
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // User Profile Section
+            _buildUserProfile(),
+
+            const SizedBox(height: 20),
+
+            // Carousel Section
+            _buildCarousel(),
+
+            const SizedBox(height: 24),
+
+            // Menu Grid Section
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'Menu',
+                style: AppTextStyles.bodyLarge(context: context),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _buildMenuGrid(),
+
+            const SizedBox(height: 24),
+
+            // Recent Events Section
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Recent Updates',
+                    style: AppTextStyles.bodyLarge(context: context),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      // TODO: Navigate to more events page
+                    },
+                    child: const Text('More'),
+                  ),
+                ],
+              ),
+            ),
+            _buildRecentEvents(),
+
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUserProfile() {
+    final initials = _getInitials(widget.userName);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: const BorderRadius.only(
+          bottomLeft: Radius.circular(24),
+          bottomRight: Radius.circular(24),
+        ),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 30,
+            backgroundColor: AppColors.primaryLight,
+            child: Text(
+              initials.join(),
+              style: AppTextStyles.heading4(context: context).copyWith(
+                color: AppColors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Welcome,',
+                  style: AppTextStyles.bodySmall(context: context).copyWith(
+                    color: AppColors.white.withOpacity(0.8),
+                  ),
+                ),
+                Text(
+                  widget.userName,
+                  style: AppTextStyles.bodyLarge(context: context).copyWith(
+                    color: AppColors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCarousel() {
+    final List<Map<String, String>> carouselItems = [
+      {
+        'title': 'Welcome to GKMI Synergio',
+        'subtitle': 'Explore our features',
+      },
+      {
+        'title': 'Stay Connected',
+        'subtitle': 'Get the latest updates',
+      },
+      {
+        'title': 'Manage Your Account',
+        'subtitle': 'Easy and secure',
+      },
+    ];
+
+    return carousel.CarouselSlider(
+      options: carousel.CarouselOptions(
+        height: 180,
+        autoPlay: true,
+        enlargeCenterPage: true,
+        aspectRatio: 16 / 9,
+        viewportFraction: 0.9,
+      ),
+      items: carouselItems.map((item) {
+        return Builder(
+          builder: (BuildContext context) {
+            return Container(
+              width: MediaQuery.of(context).size.width,
+              margin: const EdgeInsets.symmetric(horizontal: 5),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [AppColors.primary, AppColors.primaryLight],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item['title']!,
+                      style:
+                          AppTextStyles.heading3(context: context).copyWith(
+                        color: AppColors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      item['subtitle']!,
+                      style: AppTextStyles.bodyMedium(context: context)
+                          .copyWith(
+                        color: AppColors.white.withOpacity(0.9),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildMenuGrid() {
+    final List<Map<String, dynamic>> menuItems = [
+      {
+        'title': 'User Management',
+        'icon': Icons.people,
+        'color': Colors.blue,
+        'onTap': () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => UserManagementPage(
+                accessToken: widget.accessToken,
+              ),
+            ),
+          );
+        },
+      },
+      {
+        'title': 'Dashboard',
+        'icon': Icons.dashboard,
+        'color': Colors.orange,
+        'onTap': () {},
+      },
+      {
+        'title': 'Reports',
+        'icon': Icons.assessment,
+        'color': Colors.purple,
+        'onTap': () {},
+      },
+      {
+        'title': 'Settings',
+        'icon': Icons.settings,
+        'color': Colors.green,
+        'onTap': () {},
+      },
+      {
+        'title': 'Calendar',
+        'icon': Icons.calendar_today,
+        'color': Colors.red,
+        'onTap': () {},
+      },
+      {
+        'title': 'Messages',
+        'icon': Icons.message,
+        'color': Colors.teal,
+        'onTap': () {},
+      },
+      {
+        'title': 'Analytics',
+        'icon': Icons.analytics,
+        'color': Colors.indigo,
+        'onTap': () {},
+      },
+      {
+        'title': 'Help',
+        'icon': Icons.help,
+        'color': Colors.pink,
+        'onTap': () {},
+      },
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 4,
+          childAspectRatio: 0.85,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+        ),
+        itemCount: menuItems.length,
+        itemBuilder: (context, index) {
+          final item = menuItems[index];
+          return InkWell(
+            onTap: item['onTap'],
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: (item['color'] as Color).withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      item['icon'],
+                      color: item['color'],
+                      size: 28,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item['title'],
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.caption(context: context).copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildRecentEvents() {
+    final List<Map<String, String>> events = [
+      {
+        'title': 'System Update',
+        'description': 'New features have been added to the platform',
+        'time': '2 hours ago',
+      },
+      {
+        'title': 'Welcome Message',
+        'description': 'Thank you for registering with GKMI Synergio',
+        'time': '5 hours ago',
+      },
+      {
+        'title': 'Security Notice',
+        'description': 'Your account security has been enhanced',
+        'time': '1 day ago',
+      },
+      {
+        'title': 'New Feature',
+        'description': 'User management module is now available',
+        'time': '2 days ago',
+      },
+      {
+        'title': 'Maintenance Schedule',
+        'description': 'Scheduled maintenance on Sunday at 2 AM',
+        'time': '3 days ago',
+      },
+    ];
+
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: events.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final event = events[index];
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  Icons.notifications_active,
+                  color: AppColors.primary,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      event['title']!,
+                      style:
+                          AppTextStyles.labelMedium(context: context).copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      event['description']!,
+                      style: AppTextStyles.bodySmall(context: context).copyWith(
+                        color: AppColors.mediumGray,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      event['time']!,
+                      style: AppTextStyles.caption(context: context).copyWith(
+                        color: AppColors.mediumGray,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildNotificationContent() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.notifications_none,
+            size: 80,
+            color: AppColors.mediumGray,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Notifications',
+            style: AppTextStyles.bodyLarge(context: context),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'No new notifications',
+            style: AppTextStyles.bodyMedium(context: context).copyWith(
+              color: AppColors.mediumGray,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfileContent() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircleAvatar(
+            radius: 50,
+            backgroundColor: AppColors.primaryLight,
+            child: Text(
+              _getInitials(widget.userName).join(),
+              style: AppTextStyles.heading3(context: context).copyWith(
+                color: AppColors.white,
+                fontSize: 32,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            widget.userName,
+            style: AppTextStyles.bodyLarge(context: context),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Profile Settings',
+            style: AppTextStyles.bodyMedium(context: context).copyWith(
+              color: AppColors.mediumGray,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
