@@ -3,14 +3,19 @@ import 'package:gkmi_synergio_apps/config/text_styles.dart';
 import 'package:gkmi_synergio_apps/config/theme.dart';
 import 'package:gkmi_synergio_apps/data/models/user_models.dart';
 import 'package:gkmi_synergio_apps/data/services/api_service.dart';
+import 'package:gkmi_synergio_apps/presentation/pages/user_detail_page.dart';
 import 'package:intl/intl.dart';
 
 class UserManagementPage extends StatefulWidget {
   final String accessToken;
+  final int? currentUserRoleId;
+  final int? currentUserRoleSequence;
 
   const UserManagementPage({
     Key? key,
     required this.accessToken,
+    this.currentUserRoleId,
+    this.currentUserRoleSequence,
   }) : super(key: key);
 
   @override
@@ -243,61 +248,18 @@ class _UserManagementPageState extends State<UserManagementPage> {
           color: AppColors.mediumGray,
         ),
         onTap: () {
-          // TODO: Navigate to user detail page
-          _showUserDetails(user);
-        },
-      ),
-    );
-  }
-
-  void _showUserDetails(User user) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(user.username),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildDetailRow('User ID', user.id.toString()),
-            _buildDetailRow(
-                'Status', user.status ? 'Active' : 'Inactive'),
-            _buildDetailRow('Created', _formatDateTime(user.createdAt)),
-            _buildDetailRow('Updated', _formatDateTime(user.updatedAt)),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 80,
-            child: Text(
-              '$label:',
-              style: AppTextStyles.bodySmall(context: context).copyWith(
-                fontWeight: FontWeight.bold,
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => UserDetailPage(
+                userId: user.id,
+                accessToken: widget.accessToken,
+                currentUserRoleId: widget.currentUserRoleId,
+                currentUserRoleSequence: widget.currentUserRoleSequence,
               ),
             ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: AppTextStyles.bodySmall(context: context),
-            ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

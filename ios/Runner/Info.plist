@@ -44,5 +44,7 @@
 	<string>The app needs access to the camera to take photos of your identification document.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>The app needs access to your photo library to upload identification documents.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>The app needs access to Face ID for biometric authentication to login securely.</string>
 </dict>
 </plist>

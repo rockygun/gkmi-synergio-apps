@@ -25,6 +25,9 @@ class _KtpUploadPageState extends State<KtpUploadPage> {
     try {
       final XFile? photo = await _imagePicker.pickImage(
         source: ImageSource.camera,
+        imageQuality: 70,
+        maxWidth: 1600,
+        maxHeight: 1600,
       );
 
       if (photo != null && mounted) {
@@ -32,8 +35,8 @@ class _KtpUploadPageState extends State<KtpUploadPage> {
           _isUploading = true;
         });
         context.read<RegistrationBloc>().add(
-          UploadKtpEvent(ktpImagePath: photo.path),
-        );
+              UploadKtpEvent(ktpImagePath: photo.path),
+            );
       }
     } on Exception catch (_) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -49,6 +52,9 @@ class _KtpUploadPageState extends State<KtpUploadPage> {
     try {
       final XFile? image = await _imagePicker.pickImage(
         source: ImageSource.gallery,
+        imageQuality: 70,
+        maxWidth: 1600,
+        maxHeight: 1600,
       );
 
       if (image != null && mounted) {
@@ -56,8 +62,8 @@ class _KtpUploadPageState extends State<KtpUploadPage> {
           _isUploading = true;
         });
         context.read<RegistrationBloc>().add(
-          UploadKtpEvent(ktpImagePath: image.path),
-        );
+              UploadKtpEvent(ktpImagePath: image.path),
+            );
       }
     } on Exception catch (_) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -72,8 +78,8 @@ class _KtpUploadPageState extends State<KtpUploadPage> {
   void _handleClearKtp() {
     if (_uploadedFileId != null) {
       context.read<RegistrationBloc>().add(
-        DeleteKtpEvent(fileId: _uploadedFileId!),
-      );
+            DeleteKtpEvent(fileId: _uploadedFileId!),
+          );
       setState(() {
         _uploadedFileId = null;
         _uploadedTempPath = null;
@@ -207,8 +213,7 @@ class _KtpUploadPageState extends State<KtpUploadPage> {
                     return ImagePickerButton(
                       label: AppLocalization.get('ktp_upload_title'),
                       hasImage: _uploadedFileId != null,
-                      onTakePhoto:
-                          isUploading ? () {} : _takePhoto,
+                      onTakePhoto: isUploading ? () {} : _takePhoto,
                       onChooseFromGallery:
                           isUploading ? () {} : _chooseFromGallery,
                       onClear: _uploadedFileId != null ? _handleClearKtp : null,
@@ -244,7 +249,8 @@ class _KtpUploadPageState extends State<KtpUploadPage> {
                                 return Container(
                                   color: AppColors.surface,
                                   alignment: Alignment.center,
-                                  child: const CircularProgressIndicator(strokeWidth: 2),
+                                  child: const CircularProgressIndicator(
+                                      strokeWidth: 2),
                                 );
                               },
                             ),
@@ -278,15 +284,15 @@ class _KtpUploadPageState extends State<KtpUploadPage> {
                         onPressed: isLoading ? null : _handleContinue,
                         child: isLoading
                             ? SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation(
-                              Theme.of(context).colorScheme.onPrimary,
-                            ),
-                          ),
-                        )
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation(
+                                    Theme.of(context).colorScheme.onPrimary,
+                                  ),
+                                ),
+                              )
                             : Text(AppLocalization.get('next')),
                       ),
                     );

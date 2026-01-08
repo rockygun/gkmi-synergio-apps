@@ -8,6 +8,8 @@ import 'package:gkmi_synergio_apps/data/services/api_service.dart';
 import 'package:gkmi_synergio_apps/presentation/bloc/registration_bloc.dart';
 import 'package:gkmi_synergio_apps/presentation/pages/registration/credentials_page.dart';
 import 'package:gkmi_synergio_apps/presentation/widgets/common_widgets.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
 
 class UserDataPage extends StatefulWidget {
   const UserDataPage({Key? key}) : super(key: key);
@@ -77,6 +79,42 @@ class _UserDataPageState extends State<UserDataPage> {
     'master': 6,
     'doctorate': 7,
   };
+
+  // Profile image state
+  final ImagePicker _imagePicker = ImagePicker();
+  XFile? _profileImage;
+
+  Future<void> _pickProfileFromCamera() async {
+    try {
+      final XFile? photo = await _imagePicker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 70,
+        maxWidth: 1024,
+        maxHeight: 1024,
+      );
+      if (photo != null) {
+        setState(() => _profileImage = photo);
+      }
+    } catch (e) {
+      _showError('Gagal mengambil foto');
+    }
+  }
+
+  Future<void> _pickProfileFromGallery() async {
+    try {
+      final XFile? image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 70,
+        maxWidth: 1024,
+        maxHeight: 1024,
+      );
+      if (image != null) {
+        setState(() => _profileImage = image);
+      }
+    } catch (e) {
+      _showError('Gagal memilih foto dari galeri');
+    }
+  }
 
   @override
   void initState() {
@@ -230,9 +268,8 @@ class _UserDataPageState extends State<UserDataPage> {
             response.phoneNumberExists ? 'Nomor telepon sudah terdaftar' : null;
         _emailDuplicateError =
             response.emailExists ? 'Email sudah terdaftar' : null;
-        _identityNumberDuplicateError = response.identityNumberExists
-            ? 'Nomor KTP sudah terdaftar'
-            : null;
+        _identityNumberDuplicateError =
+            response.identityNumberExists ? 'Nomor KTP sudah terdaftar' : null;
       });
 
       return !response.hasDuplicates;
@@ -339,6 +376,43 @@ class _UserDataPageState extends State<UserDataPage> {
           ProgressIndicatorStep(
             totalSteps: 3,
             currentStep: 2,
+          ),
+          SizedBox(height: AppSpacing.xl),
+
+          // Profile Picture with default dummy avatar
+          Column(
+            children: [
+              CircleAvatar(
+                radius: 48,
+                backgroundColor: AppColors.primaryLight,
+                backgroundImage: _profileImage != null
+                    ? Image.file(File(_profileImage!.path)).image
+                    : null,
+                child: _profileImage == null
+                    ? Icon(Icons.person, size: 48, color: AppColors.white)
+                    : null,
+              ),
+              SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _pickProfileFromCamera,
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      label: const Text('Ambil Gambar'),
+                    ),
+                  ),
+                  SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _pickProfileFromGallery,
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: const Text('Ambil dari Gallery'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
           SizedBox(height: AppSpacing.xl),
 

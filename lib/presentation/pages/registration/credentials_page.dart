@@ -200,7 +200,8 @@ class _CredentialsPageState extends State<CredentialsPage> {
             style: AppTextStyles.labelSmall(context: context),
           ),
           SizedBox(height: AppSpacing.sm),
-          _buildCriteriaItem('Terdiri dari 6-12 karakter', _usernameHasValidLength),
+          _buildCriteriaItem(
+              'Terdiri dari 6-12 karakter', _usernameHasValidLength),
           _buildCriteriaItem('Terdapat minimal 1 angka', _usernameHasMinNumber),
         ],
       ),
@@ -224,10 +225,13 @@ class _CredentialsPageState extends State<CredentialsPage> {
             style: AppTextStyles.labelSmall(context: context),
           ),
           SizedBox(height: AppSpacing.sm),
-          _buildCriteriaItem('Terdiri dari 8-15 karakter', _passwordHasValidLength),
+          _buildCriteriaItem(
+              'Terdiri dari 8-15 karakter', _passwordHasValidLength),
           _buildCriteriaItem('Terdapat minimal 1 angka', _passwordHasMinNumber),
-          _buildCriteriaItem('Terdapat minimal 1 huruf kapital', _passwordHasUppercase),
-          _buildCriteriaItem('Terdapat minimal 1 simbol', _passwordHasSpecialChar),
+          _buildCriteriaItem(
+              'Terdapat minimal 1 huruf kapital', _passwordHasUppercase),
+          _buildCriteriaItem(
+              'Terdapat minimal 1 simbol', _passwordHasSpecialChar),
         ],
       ),
     );
@@ -253,7 +257,8 @@ class _CredentialsPageState extends State<CredentialsPage> {
       // Password must have at least 1 uppercase letter
       _passwordHasUppercase = RegExp(r'[A-Z]').hasMatch(value);
       // Password must have at least 1 special character
-      _passwordHasSpecialChar = RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(value);
+      _passwordHasSpecialChar =
+          RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(value);
     });
   }
 
@@ -261,20 +266,20 @@ class _CredentialsPageState extends State<CredentialsPage> {
     if (!_validateInputs()) return;
 
     context.read<RegistrationBloc>().add(
-      RegisterWithCredentialsEvent(
-        username: _usernameController.text.trim(),
-        password: _passwordController.text.trim(),
-        name: widget.name,
-        phone: widget.phone,
-        email: widget.email,
-        gender: widget.gender,
-        identityNumber: widget.identityNumber,
-        maritalStatusId: widget.maritalStatusId,
-        familyPositionId: widget.familyPositionId,
-        jobId: widget.jobId,
-        educationLevelId: widget.educationLevelId,
-      ),
-    );
+          RegisterWithCredentialsEvent(
+            username: _usernameController.text.trim(),
+            password: _passwordController.text.trim(),
+            name: widget.name,
+            phone: widget.phone,
+            email: widget.email,
+            gender: widget.gender,
+            identityNumber: widget.identityNumber,
+            maritalStatusId: widget.maritalStatusId,
+            familyPositionId: widget.familyPositionId,
+            jobId: widget.jobId,
+            educationLevelId: widget.educationLevelId,
+          ),
+        );
   }
 
   @override
@@ -305,7 +310,11 @@ class _CredentialsPageState extends State<CredentialsPage> {
                   MaterialPageRoute(
                     builder: (_) => HomePage(
                       userName: widget.name,
+                      password: _passwordController.text,
                       accessToken: state.accessToken,
+                      refreshToken: '', // Not available after registration
+                      userId: state.userId,
+                      fullName: widget.name,
                     ),
                   ),
                   (route) => false,
@@ -317,8 +326,7 @@ class _CredentialsPageState extends State<CredentialsPage> {
           }
         },
         child: SingleChildScrollView(
-          padding:
-              EdgeInsets.all(AppSpacing.getResponsivePadding(context)),
+          padding: EdgeInsets.all(AppSpacing.getResponsivePadding(context)),
           child: Column(
             children: [
               SizedBox(height: AppSpacing.md),
@@ -409,15 +417,15 @@ class _CredentialsPageState extends State<CredentialsPage> {
                       onPressed: isLoading ? null : _handleRegister,
                       child: isLoading
                           ? SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation(
-                            Theme.of(context).colorScheme.onPrimary,
-                          ),
-                        ),
-                      )
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation(
+                                  Theme.of(context).colorScheme.onPrimary,
+                                ),
+                              ),
+                            )
                           : Text(AppLocalization.get('register_button')),
                     ),
                   );
@@ -443,7 +451,8 @@ class _CredentialsPageState extends State<CredentialsPage> {
                     },
                     child: Text(
                       AppLocalization.get('login_now'),
-                        style: AppTextStyles.labelMedium(context: context).copyWith(
+                      style:
+                          AppTextStyles.labelMedium(context: context).copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w700,
                       ),

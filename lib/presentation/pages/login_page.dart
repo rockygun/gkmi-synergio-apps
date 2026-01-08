@@ -5,8 +5,12 @@ import 'package:gkmi_synergio_apps/config/input_validator.dart';
 import 'package:gkmi_synergio_apps/config/localization.dart';
 import 'package:gkmi_synergio_apps/config/text_styles.dart';
 import 'package:gkmi_synergio_apps/config/theme.dart';
+import 'package:gkmi_synergio_apps/data/services/biometric_service.dart';
+import 'package:gkmi_synergio_apps/data/services/secure_storage_service.dart';
 import 'package:gkmi_synergio_apps/presentation/bloc/auth_bloc.dart';
+import 'package:gkmi_synergio_apps/presentation/pages/home_page.dart';
 import 'package:gkmi_synergio_apps/presentation/pages/registration/ktp_upload_page.dart';
+import 'package:gkmi_synergio_apps/service_locator.dart';
 
 /// Custom formatter to block spaces from input
 class NoSpaceFormatter extends TextInputFormatter {
@@ -37,6 +41,9 @@ class _LoginPageState extends State<LoginPage> {
   late TextEditingController _usernameController;
   late TextEditingController _passwordController;
   bool _obscurePassword = true;
+  bool _rememberMe = false;
+  bool _isBiometricAvailable = false;
+  bool _isBiometricEnabled = false;
 
   // Real-time validation criteria tracking
   bool _usernameHasValidLength = false; // 6-12 characters
@@ -52,10 +59,32 @@ class _LoginPageState extends State<LoginPage> {
     super.initState();
     _usernameController = TextEditingController();
     _passwordController = TextEditingController();
-    
+
     // Add listeners for real-time validation
     _usernameController.addListener(_validateUsername);
     _passwordController.addListener(_validatePassword);
+
+    // Check biometric availability
+    _checkBiometricAvailability();
+  }
+
+  Future<void> _checkBiometricAvailability() async {
+    final biometricService = getIt<BiometricService>();
+    final secureStorageService = getIt<SecureStorageService>();
+
+    final isAvailable = await biometricService.isBiometricAvailable();
+    final isEnabled = await secureStorageService.isBiometricEnabled();
+
+    if (mounted) {
+      setState(() {
+        _isBiometricAvailable = isAvailable;
+        _isBiometricEnabled = isEnabled;
+      });
+    }
+  }
+
+  void _handleBiometricLogin() {
+    context.read<AuthBloc>().add(BiometricLoginEvent());
   }
 
   void _validateUsername() {
@@ -74,7 +103,8 @@ class _LoginPageState extends State<LoginPage> {
       _passwordHasValidLength = value.length >= 8 && value.length <= 15;
       _passwordHasMinNumber = RegExp(r'[0-9]').hasMatch(value);
       _passwordHasUppercase = RegExp(r'[A-Z]').hasMatch(value);
-      _passwordHasSpecialChar = RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(value);
+      _passwordHasSpecialChar =
+          RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(value);
     });
   }
 
@@ -87,8 +117,10 @@ class _LoginPageState extends State<LoginPage> {
 
   void _handleLogin() {
     // Validate before login
-    final usernameVal = InputValidator.validateUsername(_usernameController.text);
-    final passwordVal = InputValidator.validatePassword(_passwordController.text);
+    final usernameVal =
+        InputValidator.validateUsername(_usernameController.text);
+    final passwordVal =
+        InputValidator.validatePassword(_passwordController.text);
 
     if (!usernameVal.isValid || !passwordVal.isValid) {
       _showSnackBar('Harap periksa format username dan kata sandi');
@@ -96,11 +128,12 @@ class _LoginPageState extends State<LoginPage> {
     }
 
     context.read<AuthBloc>().add(
-      LoginEvent(
-        username: _usernameController.text,
-        password: _passwordController.text,
-      ),
-    );
+          LoginEvent(
+            username: _usernameController.text,
+            password: _passwordController.text,
+            rememberMe: _rememberMe,
+          ),
+        );
   }
 
   void _showSnackBar(String message) {
@@ -155,7 +188,8 @@ class _LoginPageState extends State<LoginPage> {
             style: AppTextStyles.labelSmall(context: context),
           ),
           SizedBox(height: AppSpacing.sm),
-          _buildCriteriaItem('Terdiri dari 6-12 karakter', _usernameHasValidLength),
+          _buildCriteriaItem(
+              'Terdiri dari 6-12 karakter', _usernameHasValidLength),
           _buildCriteriaItem('Terdapat minimal 1 angka', _usernameHasMinNumber),
         ],
       ),
@@ -179,10 +213,13 @@ class _LoginPageState extends State<LoginPage> {
             style: AppTextStyles.labelSmall(context: context),
           ),
           SizedBox(height: AppSpacing.sm),
-          _buildCriteriaItem('Terdiri dari 8-15 karakter', _passwordHasValidLength),
+          _buildCriteriaItem(
+              'Terdiri dari 8-15 karakter', _passwordHasValidLength),
           _buildCriteriaItem('Terdapat minimal 1 angka', _passwordHasMinNumber),
-          _buildCriteriaItem('Terdapat minimal 1 huruf kapital', _passwordHasUppercase),
-          _buildCriteriaItem('Terdapat minimal 1 simbol', _passwordHasSpecialChar),
+          _buildCriteriaItem(
+              'Terdapat minimal 1 huruf kapital', _passwordHasUppercase),
+          _buildCriteriaItem(
+              'Terdapat minimal 1 simbol', _passwordHasSpecialChar),
         ],
       ),
     );
@@ -195,11 +232,22 @@ class _LoginPageState extends State<LoginPage> {
         child: BlocListener<AuthBloc, AuthState>(
           listener: (context, state) {
             if (state is AuthSuccess) {
-              // Navigate to home page (to be implemented)
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(AppLocalization.get('success')),
-                  backgroundColor: AppColors.success,
+              final userName = state.loginResponse.username.isNotEmpty
+                  ? state.loginResponse.username
+                  : _usernameController.text;
+
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (_) => HomePage(
+                    userName: userName,
+                    password: _passwordController.text,
+                    accessToken: state.loginResponse.accessToken,
+                    refreshToken: state.loginResponse.refreshToken,
+                    userId: state.loginResponse.userId,
+                    fullName: state.loginResponse.fullName,
+                    roleId: state.loginResponse.role?.id,
+                    roleSequence: state.loginResponse.role?.sequenceOrder,
+                  ),
                 ),
               );
             } else if (state is AuthError) {
@@ -289,8 +337,12 @@ class _LoginPageState extends State<LoginPage> {
                     Row(
                       children: [
                         Checkbox(
-                          value: false,
-                          onChanged: (value) {},
+                          value: _rememberMe,
+                          onChanged: (value) {
+                            setState(() {
+                              _rememberMe = value ?? false;
+                            });
+                          },
                         ),
                         Text(
                           AppLocalization.get('remember_me'),
@@ -304,7 +356,8 @@ class _LoginPageState extends State<LoginPage> {
                       },
                       child: Text(
                         AppLocalization.get('forgot_password'),
-                        style: AppTextStyles.labelMedium(context: context).copyWith(
+                        style: AppTextStyles.labelMedium(context: context)
+                            .copyWith(
                           color: AppColors.primary,
                         ),
                       ),
@@ -323,15 +376,15 @@ class _LoginPageState extends State<LoginPage> {
                         onPressed: isLoading ? null : _handleLogin,
                         child: isLoading
                             ? SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation(
-                              Theme.of(context).colorScheme.onPrimary,
-                            ),
-                          ),
-                        )
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation(
+                                    Theme.of(context).colorScheme.onPrimary,
+                                  ),
+                                ),
+                              )
                             : Text(AppLocalization.get('login_button')),
                       ),
                     );
@@ -365,6 +418,34 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 SizedBox(height: AppSpacing.lg),
 
+                // Biometric Login Button (only show if enabled)
+                if (_isBiometricAvailable && _isBiometricEnabled) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _handleBiometricLogin,
+                      icon: Icon(
+                        Icons.fingerprint,
+                        size: 28,
+                        color: AppColors.primary,
+                      ),
+                      label: Text(
+                        'Login dengan Biometrik',
+                        style: AppTextStyles.labelMedium(context: context)
+                            .copyWith(color: AppColors.primary),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: AppColors.primary, width: 2),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: AppSpacing.lg),
+                ],
+
                 // Register Link
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -384,7 +465,8 @@ class _LoginPageState extends State<LoginPage> {
                       },
                       child: Text(
                         AppLocalization.get('register_now'),
-                        style: AppTextStyles.labelMedium(context: context).copyWith(
+                        style: AppTextStyles.labelMedium(context: context)
+                            .copyWith(
                           color: AppColors.primary,
                           fontWeight: FontWeight.w700,
                         ),
